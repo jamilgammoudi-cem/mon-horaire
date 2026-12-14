@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation – Q2 Lecture d'un fichier texte (dons.txt)</title>
+
+<style>
+:root {
+  --brand: #1e40af;
+  --brand-dark: #172554;
+  --brand-soft: #eff6ff;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --code-bg: #1e293b;
+  --code-ink: #f8fafc;
+  --active-bg: #15803d;
+  --active-border: #86efac;
+  --read-bg: #e2e8f0;
+  --current-read-bg: #fef08a;
+  --current-read-ink: #422006;
+  --guide-bg: #fef9c3;
+  --guide-border: #eab308;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, Arial, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.32;
+}
+
+.app {
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 10px;
+}
+
+h1 {
+  font-size: 17.5px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+button, select {
+  border: 0;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: var(--brand-dark);
+  padding: 7px 13px;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select option {
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.status-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.35);
+  padding: 6px 11px;
+  border-radius: 7px;
+}
+
+.progress-wrap {
+  margin-top: 6px;
+  background: #dbeafe;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--brand);
+  transition: width 0.2s ease;
+}
+
+.explain {
+  margin: 6px 0 8px;
+  padding: 7px 13px;
+  background: var(--guide-bg);
+  border: 1px solid #facc15;
+  border-left: 4px solid var(--guide-border);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.explain-tag {
+  background: #fde047;
+  color: #422006;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 5px;
+  flex: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(520px, 1.75fr) minmax(240px, 0.85fr) minmax(290px, 1.05fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel h2 {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--brand-dark);
+}
+
+.badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.badge.open {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge.saved {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.body { padding: 7px 8px; }
+
+.code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.line {
+  display: flex;
+  gap: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: pre;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.32;
+}
+
+.line .n {
+  width: 21px;
+  flex: none;
+  text-align: right;
+  color: #94a3b8;
+  user-select: none;
+}
+
+.line.comment {
+  color: #93c5fd;
+  font-style: italic;
+}
+
+.line.active {
+  background: var(--active-bg);
+  color: #ffffff;
+  outline: 1.5px solid var(--active-border);
+  font-weight: 700;
+}
+
+.line.active .n { color: #dcfce7; }
+.line.done { color: #cbd5e1; }
+
+.vars {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.var {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.var.changed {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+.var small {
+  display: block;
+  color: var(--muted);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.var strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rightcol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.file {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  min-height: 85px;
+  overflow-wrap: anywhere;
+}
+
+.file-row {
+  padding: 1px 7px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+}
+
+.file-row.read {
+  background: var(--read-bg);
+  color: #334155;
+}
+
+.file-row.current-read {
+  background: var(--current-read-bg);
+  color: var(--current-read-ink);
+  font-weight: 700;
+}
+
+.console {
+  background: var(--code-bg);
+  color: #bbf7d0;
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-height: 135px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.48;
+}
+
+.empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+@media (max-width: 1050px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .codepanel { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .codepanel { grid-column: auto; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <h1>Q2 – Lecture d'un fichier texte (<code>dons.txt</code>)</h1>
+    <div class="controls">
+      <select id="scenario" aria-label="Choisir un fichier dons.txt">
+        <option value="0">Scénario 1 : 4 dons (25, 50, 15, 100 $)</option>
+        <option value="1">Scénario 2 : 3 dons (10, 20, 30 $)</option>
+        <option value="2">Scénario 3 : Fichier vide (0 don)</option>
+      </select>
+      <button id="prev" class="btn-secondary">◀ Précédent</button>
+      <button id="next" class="btn-primary">▶ Étape suivante</button>
+      <button id="play" class="btn-secondary">⏵ Lecture auto</button>
+      <button id="reset" class="btn-secondary">↺ Recommencer</button>
+      <div class="status-pill" id="status">Étape 0/0</div>
+    </div>
+  </header>
+
+  <div class="progress-wrap" aria-hidden="true">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="explain" id="explanation" role="status" aria-live="polite">
+    <span class="explain-tag">Explication</span>
+    <span id="explanation-text">Cliquez sur « Étape suivante » ou « Lecture auto » pour démarrer.</span>
+  </div>
+
+  <main class="grid">
+
+    <section class="panel codepanel">
+      <div class="panel-head">
+        <h2>1. Code C# (<code>Q2_lecture</code>)</h2>
+        <span class="badge">Vert = prochaine ligne</span>
+      </div>
+      <div class="body">
+        <div class="code" id="code"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>2. Variables en mémoire</h2>
+        <span class="badge">Mémoire</span>
+      </div>
+      <div class="body vars">
+        <div class="var" id="box-nb"><small>nbDons</small><strong id="v-nb">—</strong></div>
+        <div class="var" id="box-total"><small>total</small><strong id="v-total">—</strong></div>
+        <div class="var" id="box-don"><small>don</small><strong id="v-don">—</strong></div>
+      </div>
+    </section>
+
+    <div class="rightcol">
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. Fichier dons.txt</h2>
+          <span class="badge" id="file-status">Fermé</span>
+        </div>
+        <div class="body">
+          <div class="file" id="source"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>4. Console</h2>
+          <span class="badge">Affichage</span>
+        </div>
+        <div class="body">
+          <div class="console" id="console"><span class="empty">En attente…</span></div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+const scenarios = [
+  [25, 50, 15, 100],
+  [10, 20, 30],
+  []
+];
+
+const codeLines = [
+  'const string CHEMIN = "../../../dons.txt";',
+  "",
+  "if (!File.Exists(CHEMIN))",
+  "{",
+  '    Console.WriteLine("Fichier introuvable.");',
+  "    return;",
+  "}",
+  "",
+  "int nbDons = 0;",
+  "int total = 0;",
+  "",
+  "StreamReader sr = new StreamReader(CHEMIN);",
+  "",
+  "while (!sr.EndOfStream)",
+  "{",
+  "    int don = int.Parse(sr.ReadLine());",
+  "    nbDons++;",
+  "    total = total + don;",
+  '    Console.WriteLine($"Don {nbDons} : {don} $");',
+  "}",
+  "",
+  "sr.Close();",
+  "",
+  'Console.WriteLine($"Nombre de dons : {nbDons}");',
+  'Console.WriteLine($"Total : {total} $");'
+];
+
+const $ = id => document.getElementById(id);
+
+let currentDons = scenarios[0];
+let events = [];
+let snapshots = [];
+let step = 0;
+let timer = null;
+
+function buildEvents(donsList) {
+  const ev = [];
+  const add = (line, msg, run = null) => ev.push({ line, msg, run });
+
+  add(3, "Vérifie si dons.txt existe avec File.Exists(CHEMIN).");
+  add(9, "Initialise nbDons = 0.", s => s.nbDons = 0);
+  add(10, "Initialise total = 0.", s => s.total = 0);
+  add(12, "Ouvre dons.txt en lecture avec StreamReader sr.", s => s.fileOpen = true);
+
+  let runningCount = 0;
+  let runningTotal = 0;
+
+  donsList.forEach((val, idx) => {
+    runningCount = idx + 1;
+    runningTotal += val;
+
+    add(14, `Vérifie !sr.EndOfStream : il reste au moins une ligne à lire (ligne ${idx + 1}/${donsList.length}).`);
+    add(16, `Lit la ligne « ${val} » avec sr.ReadLine() et convertit en entier : don = ${val}.`, s => {
+      s.sourceIndex = idx;
+      s.don = val;
+    });
+    add(17, `Incrémente nbDons : nbDons passe à ${runningCount}.`, s => {
+      s.nbDons = runningCount;
+    });
+    add(18, `Ajoute ${val} à total : total = ${runningTotal - val} + ${val} → ${runningTotal}.`, s => {
+      s.total = runningTotal;
+    });
+    add(19, `Affiche « Don ${runningCount} : ${val} $ » dans la console.`, s => {
+      s.console.push(`Don ${runningCount} : ${val} $`);
+    });
+  });
+
+  add(14, "Vérifie !sr.EndOfStream : la fin du fichier est atteinte, la boucle while s'arrête.", s => {
+    s.don = null;
+  });
+  add(22, "Ferme le flux de lecture avec sr.Close().", s => {
+    s.fileOpen = false;
+    s.fileClosed = true;
+  });
+  add(24, `Affiche « Nombre de dons : ${runningCount} » dans la console.`, s => {
+    s.console.push(`Nombre de dons : ${runningCount}`);
+  });
+  add(25, `Affiche « Total : ${runningTotal} $ » dans la console.`, s => {
+    s.console.push(`Total : ${runningTotal} $`);
+  });
+
+  return ev;
+}
+
+function computeSnapshots(donsList) {
+  events = buildEvents(donsList);
+  const initial = {
+    nbDons: null,
+    total: null,
+    don: null,
+    sourceIndex: -1,
+    fileOpen: false,
+    fileClosed: false,
+    console: []
+  };
+
+  snapshots = [structuredClone(initial)];
+  const curr = structuredClone(initial);
+  for (const ev of events) {
+    if (ev.run) ev.run(curr);
+    snapshots.push(structuredClone(curr));
+  }
+}
+
+function stopAutoPlay() {
+  if (timer !== null) {
+    clearInterval(timer);
+    timer = null;
+    $("play").textContent = "⏵ Lecture auto";
+  }
+}
+
+function toggleAutoPlay() {
+  if (timer !== null) {
+    stopAutoPlay();
+    return;
+  }
+  if (step >= events.length) step = 0;
+  $("play").textContent = "⏸ Pause";
+  timer = setInterval(() => {
+    if (step < events.length) {
+      step++;
+      render();
+    } else {
+      stopAutoPlay();
+    }
+  }, 850);
+}
+
+function render() {
+  const totalSteps = events.length;
+  const finished = step >= totalSteps;
+  const activeLine = finished ? -1 : events[step].line;
+  const state = snapshots[step];
+  const prevState = step > 0 ? snapshots[step - 1] : null;
+
+  const codeEl = $("code");
+  codeEl.innerHTML = "";
+  codeLines.forEach((t, i) => {
+    const lineNum = i + 1;
+    const isComment = t.trim().startsWith("//");
+    const isActive = !isComment && lineNum === activeLine;
+    const isDone = !isComment && activeLine !== -1 && lineNum < activeLine;
+
+    const row = document.createElement("div");
+    row.className =
+      "line" +
+      (isComment ? " comment" : "") +
+      (isActive ? " active" : "") +
+      (isDone ? " done" : "");
+
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = lineNum;
+
+    const txt = document.createElement("span");
+    txt.textContent = t || " ";
+
+    row.append(n, txt);
+    codeEl.append(row);
+  });
+
+  $("v-nb").textContent = state.nbDons === null ? "—" : state.nbDons;
+  $("v-total").textContent = state.total === null ? "—" : `${state.total} $`;
+  $("v-don").textContent = state.don === null ? "—" : `${state.don} $`;
+
+  const varPairs = [
+    ["nbDons", "box-nb"],
+    ["total", "box-total"],
+    ["don", "box-don"]
+  ];
+  for (const [k, id] of varPairs) {
+    const ch = prevState && prevState[k] !== state[k];
+    $(id).classList.toggle("changed", Boolean(ch));
+  }
+
+  const fileBadge = $("file-status");
+  fileBadge.className = "badge";
+  if (state.fileOpen) {
+    fileBadge.textContent = "Ouvert en lecture";
+    fileBadge.classList.add("open");
+  } else if (state.fileClosed) {
+    fileBadge.textContent = "Fermé";
+    fileBadge.classList.add("saved");
+  } else {
+    fileBadge.textContent = "Fermé";
+  }
+
+  const srcEl = $("source");
+  srcEl.innerHTML = "";
+  if (currentDons.length === 0) {
+    srcEl.innerHTML = '<span class="empty">Fichier vide (0 ligne)</span>';
+  } else {
+    currentDons.forEach((val, i) => {
+      const row = document.createElement("div");
+      let cls = "file-row";
+      if (i === state.sourceIndex && state.don !== null) cls += " current-read";
+      else if (i <= state.sourceIndex) cls += " read";
+      row.className = cls;
+      row.textContent = String(val);
+      srcEl.append(row);
+    });
+  }
+
+  const conEl = $("console");
+  if (state.console.length) {
+    conEl.textContent = state.console.join("\n");
+    conEl.classList.remove("empty");
+  } else {
+    conEl.innerHTML = '<span class="empty">En attente…</span>';
+  }
+
+  $("status").textContent = finished ? "Terminé" : `Étape ${step}/${totalSteps}`;
+  $("progress").style.width = `${(step / totalSteps) * 100}%`;
+  $("prev").disabled = step === 0;
+  $("next").disabled = finished;
+
+  if (finished) {
+    $("explanation-text").textContent =
+      "Simulation terminée : le fichier dons.txt a été lu et fermé, et le résumé est affiché.";
+  } else if (step === 0) {
+    $("explanation-text").textContent =
+      `Prêt : la prochaine instruction (ligne ${activeLine}) vérifie l'existence de dons.txt.`;
+  } else {
+    $("explanation-text").textContent = events[step - 1].msg;
+  }
+}
+
+function reset() {
+  stopAutoPlay();
+  currentDons = scenarios[Number($("scenario").value)];
+  computeSnapshots(currentDons);
+  step = 0;
+  render();
+}
+
+$("next").addEventListener("click", () => {
+  if (step < events.length) { step++; render(); }
+});
+
+$("prev").addEventListener("click", () => {
+  stopAutoPlay();
+  if (step > 0) { step--; render(); }
+});
+
+$("play").addEventListener("click", toggleAutoPlay);
+$("reset").addEventListener("click", reset);
+$("scenario").addEventListener("change", reset);
+
+reset();
+</script>
+</body>
+</html>

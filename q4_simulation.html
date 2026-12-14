@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation – Q4 CSV, tableau 2D et sommet</title>
+
+<style>
+:root {
+  --brand: #1e40af;
+  --brand-dark: #172554;
+  --brand-soft: #eff6ff;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --code-bg: #1e293b;
+  --code-ink: #f8fafc;
+  --active-bg: #15803d;
+  --active-border: #86efac;
+  --read-bg: #e2e8f0;
+  --current-read-bg: #fef08a;
+  --current-read-ink: #422006;
+  --guide-bg: #fef9c3;
+  --guide-border: #eab308;
+  --peak-bg: #dbeafe;
+  --peak-border: #2563eb;
+  --peak-ink: #1e3a8a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.app {
+  max-width: 1780px;
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 9px;
+}
+
+h1 {
+  font-size: 16.5px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+button, select {
+  border: 0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: var(--brand-dark);
+  padding: 6px 12px;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select option {
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.status-pill {
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.35);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.progress-wrap {
+  margin-top: 4px;
+  background: #dbeafe;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--brand);
+  transition: width 0.2s ease;
+}
+
+.explain {
+  margin: 5px 0 6px;
+  padding: 5px 12px;
+  background: var(--guide-bg);
+  border: 1px solid #facc15;
+  border-left: 4px solid var(--guide-border);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.explain-tag {
+  background: #fde047;
+  color: #422006;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 5px;
+  flex: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(610px, 2.05fr) minmax(265px, 0.9fr) minmax(290px, 1fr);
+  gap: 9px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 11px;
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel h2 {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--brand-dark);
+}
+
+.badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.badge.open {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.body { padding: 6px 7px; }
+
+.code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+.line {
+  display: flex;
+  gap: 8px;
+  padding: 0 5px;
+  border-radius: 3px;
+  white-space: pre;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 10.2px;
+  line-height: 1.14;
+}
+
+.line .n {
+  width: 20px;
+  flex: none;
+  text-align: right;
+  color: #94a3b8;
+  user-select: none;
+}
+
+.line.comment {
+  color: #93c5fd;
+  font-style: italic;
+}
+
+.line.active {
+  background: var(--active-bg);
+  color: #ffffff;
+  outline: 1px solid var(--active-border);
+  font-weight: 700;
+}
+
+.line.active .n { color: #dcfce7; }
+.line.done { color: #cbd5e1; }
+
+.midcol, .rightcol {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.vars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.var {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.var.changed {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+.var small {
+  display: block;
+  color: var(--muted);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.var strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.matrix-wrap {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 7px;
+  min-height: 105px;
+  overflow-x: auto;
+}
+
+.matrix-grid {
+  display: grid;
+  gap: 4px;
+}
+
+.cell {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px 3px;
+  text-align: center;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.cell.filled {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.cell.current {
+  background: #fef08a;
+  border-color: #ca8a04;
+  color: #422006;
+  font-weight: 800;
+}
+
+.cell.peak {
+  background: var(--peak-bg);
+  border-color: var(--peak-border);
+  color: var(--peak-ink);
+  font-weight: 800;
+}
+
+.file {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+  min-height: 60px;
+  overflow-wrap: anywhere;
+}
+
+.file-row {
+  padding: 0 6px;
+  border-radius: 3px;
+}
+
+.file-row.read {
+  background: var(--read-bg);
+  color: #334155;
+}
+
+.file-row.current-read {
+  background: var(--current-read-bg);
+  color: var(--current-read-ink);
+  font-weight: 700;
+}
+
+.console {
+  background: var(--code-bg);
+  color: #bbf7d0;
+  border-radius: 7px;
+  padding: 7px 9px;
+  min-height: 145px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+@media (max-width: 1050px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .codepanel { grid-column: 1 / -1; }
+  .line {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .codepanel { grid-column: auto; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <h1>Q4 – CSV, tableau 2D (<code>carte</code>) et sommet</h1>
+    <div class="controls">
+      <select id="scenario" aria-label="Choisir un fichier altitudes.csv">
+        <option value="0">Carte 1 : 4 × 5 (sommet 1015 à [2,3])</option>
+        <option value="1">Carte 2 : 3 × 4 (sommet 940 à [0,2])</option>
+        <option value="2">Carte 3 : 2 × 3 (sommet 650 à [1,1])</option>
+      </select>
+      <button id="prev" class="btn-secondary">◀ Précédent</button>
+      <button id="next" class="btn-primary">▶ Étape suivante</button>
+      <button id="play" class="btn-secondary">⏵ Lecture auto</button>
+      <button id="reset" class="btn-secondary">↺ Recommencer</button>
+      <div class="status-pill" id="status">Étape 0/0</div>
+    </div>
+  </header>
+
+  <div class="progress-wrap" aria-hidden="true">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="explain" id="explanation" role="status" aria-live="polite">
+    <span class="explain-tag">Explication</span>
+    <span id="explanation-text">Cliquez sur « Étape suivante » ou « Lecture auto » pour démarrer.</span>
+  </div>
+
+  <main class="grid">
+
+    <section class="panel codepanel">
+      <div class="panel-head">
+        <h2>1. Code C# aéré et commenté</h2>
+        <span class="badge">Vert = prochaine ligne</span>
+      </div>
+      <div class="body">
+        <div class="code" id="code"></div>
+      </div>
+    </section>
+
+    <div class="midcol">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. Variables en mémoire</h2>
+          <span class="badge">Mémoire</span>
+        </div>
+        <div class="body vars">
+          <div class="var" id="box-dims"><small>nbRangees / nbColonnes</small><strong id="v-dims">—</strong></div>
+          <div class="var" id="box-ij"><small>i / j</small><strong id="v-ij">—</strong></div>
+          <div class="var" id="box-dimarr"><small>dimensions</small><strong id="v-dimarr">—</strong></div>
+          <div class="var" id="box-valarr"><small>valeurs</small><strong id="v-valarr">—</strong></div>
+          <div class="var" id="box-sommet"><small>sommet</small><strong id="v-sommet">—</strong></div>
+          <div class="var" id="box-pos"><small>rangeeSommet / colonneSommet</small><strong id="v-pos">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. Tableau 2D <code>carte[i, j]</code></h2>
+          <span class="badge" id="dim-badge">Non créé</span>
+        </div>
+        <div class="body">
+          <div class="matrix-wrap" id="matrix">
+            <span class="empty">Tableau non initialisé</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="rightcol">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>4. Fichier altitudes.csv</h2>
+          <span class="badge" id="file-status">Fermé</span>
+        </div>
+        <div class="body">
+          <div class="file" id="source"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>5. Console</h2>
+          <span class="badge">Affichage</span>
+        </div>
+        <div class="body">
+          <div class="console" id="console"><span class="empty">En attente…</span></div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const scenarios = [
+  {
+    rows: 4,
+    cols: 5,
+    grid: [
+      [320, 410, 505, 470, 390],
+      [350, 620, 880, 740, 410],
+      [300, 590, 760, 1015, 450],
+      [280, 400, 610, 530, 380]
+    ]
+  },
+  {
+    rows: 3,
+    cols: 4,
+    grid: [
+      [210, 450, 940, 380],
+      [510, 670, 720, 490],
+      [300, 410, 550, 290]
+    ]
+  },
+  {
+    rows: 2,
+    cols: 3,
+    grid: [
+      [150, 320, 280],
+      [410, 650, 520]
+    ]
+  }
+];
+
+const codeLines = [
+  "// --- Programme principal (Main) ---",
+  'const string CHEMIN = "../../../altitudes.csv";',
+  "",
+  "// Vérifier que le fichier CSV existe",
+  "if (!File.Exists(CHEMIN))",
+  "{",
+  '    Console.WriteLine("Fichier introuvable.");',
+  "    return;",
+  "}",
+  "",
+  "// Charger le tableau 2D depuis le fichier",
+  "int[,] carte = ChargerCarte(CHEMIN);",
+  "",
+  "// Afficher l'en-tête avec les dimensions du tableau",
+  'Console.WriteLine($"Carte des altitudes ({carte.GetLength(0)} x {carte.GetLength(1)}) :");',
+  "",
+  "// Initialiser le sommet avec la première case",
+  "int sommet = carte[0, 0];",
+  "int rangeeSommet = 0;",
+  "int colonneSommet = 0;",
+  "",
+  "// Parcourir la carte pour l'afficher et trouver le sommet",
+  "for (int i = 0; i < carte.GetLength(0); i++)",
+  "{",
+  "    for (int j = 0; j < carte.GetLength(1); j++)",
+  "    {",
+  '        Console.Write(carte[i, j] + " ");',
+  "",
+  "        if (carte[i, j] > sommet)",
+  "        {",
+  "            sommet = carte[i, j];",
+  "            rangeeSommet = i;",
+  "            colonneSommet = j;",
+  "        }",
+  "    }",
+  "    Console.WriteLine();",
+  "}",
+  "",
+  "// Afficher la valeur et la position du sommet",
+  "Console.WriteLine();",
+  'Console.WriteLine($"Le sommet est à {sommet} m, à la rangée {rangeeSommet} et à la colonne {colonneSommet}.");',
+  "",
+  "// --- Fonction ChargerCarte ---",
+  "static int[,] ChargerCarte(string chemin)",
+  "{",
+  "    // Ouvrir le fichier en lecture",
+  "    StreamReader sr = new StreamReader(chemin);",
+  "",
+  "    // La première ligne donne les dimensions",
+  "    string[] dimensions = sr.ReadLine().Split(',');",
+  "    int nbRangees = int.Parse(dimensions[0]);",
+  "    int nbColonnes = int.Parse(dimensions[1]);",
+  "    int[,] carte = new int[nbRangees, nbColonnes];",
+  "",
+  "    // Lire chaque rangée et remplir le tableau 2D",
+  "    for (int i = 0; i < nbRangees; i++)",
+  "    {",
+  "        string[] valeurs = sr.ReadLine().Split(',');",
+  "        for (int j = 0; j < nbColonnes; j++)",
+  "        {",
+  "            carte[i, j] = int.Parse(valeurs[j]);",
+  "        }",
+  "    }",
+  "",
+  "    // Fermer le fichier et retourner la carte",
+  "    sr.Close();",
+  "    return carte;",
+  "}"
+];
+
+const $ = id => document.getElementById(id);
+
+let currentCfg = scenarios[0];
+let events = [];
+let snapshots = [];
+let step = 0;
+let timer = null;
+
+function buildEvents(cfg) {
+  const ev = [];
+  const add = (line, msg, run = null) => ev.push({ line, msg, run });
+
+  add(5, "Vérifie si altitudes.csv existe avec File.Exists(CHEMIN).");
+  add(12, "Appelle ChargerCarte(CHEMIN) pour lire le CSV et créer le tableau 2D carte.");
+  add(47, "Ouvre altitudes.csv en lecture avec StreamReader sr.", s => s.fileOpen = true);
+  add(50, `Lit la première ligne « ${cfg.rows},${cfg.cols} » et la découpe avec Split(',') dans dimensions.`, s => {
+    s.sourceIndex = 0;
+    s.dimensions = [String(cfg.rows), String(cfg.cols)];
+  });
+  add(51, `Convertit dimensions[0] en entier : nbRangees = ${cfg.rows}.`, s => s.dims = `${cfg.rows} × ?`);
+  add(52, `Convertit dimensions[1] en entier : nbColonnes = ${cfg.cols}.`, s => s.dims = `${cfg.rows} × ${cfg.cols}`);
+  add(53, `Crée le tableau 2D new int[${cfg.rows}, ${cfg.cols}].`, s => {
+    s.matrix = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0));
+    s.filled = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(false));
+  });
+
+  for (let r = 0; r < cfg.rows; r++) {
+    const rowVals = cfg.grid[r];
+    const rowStr = rowVals.join(",");
+
+    add(56, `Boucle externe : i = ${r} (< ${cfg.rows}).`, s => {
+      s.ij = `i = ${r}`;
+      s.currentCell = null;
+    });
+    add(58, `Lit la rangée ${r} (« ${rowStr} ») et découpe avec Split(',') dans valeurs.`, s => {
+      s.sourceIndex = r + 1;
+      s.valeurs = rowVals.map(String);
+    });
+
+    for (let c = 0; c < cfg.cols; c++) {
+      const val = rowVals[c];
+      add(59, `Boucle interne : j = ${c} (< ${cfg.cols}).`, s => {
+        s.ij = `i=${r}, j=${c}`;
+        s.currentCell = [r, c];
+      });
+      add(61, `Affecte carte[${r}, ${c}] = int.Parse(valeurs[${c}]) → ${val}.`, s => {
+        s.matrix[r][c] = val;
+        s.filled[r][c] = true;
+      });
+    }
+  }
+
+  add(65, "Ferme le fichier avec sr.Close().", s => {
+    s.fileOpen = false;
+    s.currentCell = null;
+    s.valeurs = null;
+  });
+  add(66, "Retourne le tableau 2D carte à Main.");
+
+  add(15, `Affiche « Carte des altitudes (${cfg.rows} x ${cfg.cols}) : » dans la console.`, s => {
+    s.console.push(`Carte des altitudes (${cfg.rows} x ${cfg.cols}) :`);
+  });
+
+  const firstVal = cfg.grid[0][0];
+  let bestVal = firstVal;
+  let bestR = 0;
+  let bestC = 0;
+
+  add(18, `Initialise sommet = carte[0, 0] (${firstVal}).`, s => {
+    s.sommet = firstVal;
+    s.peakCell = [0, 0];
+  });
+  add(19, "Initialise rangeeSommet = 0.", s => s.pos = "(0, ?)");
+  add(20, "Initialise colonneSommet = 0.", s => s.pos = "(0, 0)");
+
+  for (let r = 0; r < cfg.rows; r++) {
+    let lineBuf = "";
+    add(23, `Boucle externe dans Main : i = ${r}.`, s => {
+      s.ij = `i = ${r}`;
+    });
+
+    for (let c = 0; c < cfg.cols; c++) {
+      const v = cfg.grid[r][c];
+      lineBuf += v + " ";
+      const isNewPeak = v > bestVal;
+      if (isNewPeak) {
+        bestVal = v;
+        bestR = r;
+        bestC = c;
+      }
+
+      add(27, `Affiche ${v} puis teste si ${v} > sommet (${isNewPeak ? "vrai" : "faux"}).`, s => {
+        s.ij = `i=${r}, j=${c}`;
+        s.currentCell = [r, c];
+        if (isNewPeak) {
+          s.sommet = bestVal;
+          s.pos = `(${bestR}, ${bestC})`;
+          s.peakCell = [bestR, bestC];
+        }
+      });
+    }
+
+    const finalLine = lineBuf;
+    add(36, `Fin de la rangée ${r} : Console.WriteLine() passe à la ligne suivante.`, s => {
+      s.currentCell = null;
+      s.console.push(finalLine);
+    });
+  }
+
+  add(40, "Affiche une ligne vide dans la console avec Console.WriteLine().", s => {
+    s.console.push("");
+  });
+  add(41, `Affiche le sommet (${bestVal} m) à la rangée ${bestR} et colonne ${bestC}.`, s => {
+    s.console.push(`Le sommet est à ${bestVal} m, à la rangée ${bestR} et à la colonne ${bestC}.`);
+  });
+
+  return ev;
+}
+
+function computeSnapshots(cfg) {
+  events = buildEvents(cfg);
+  const initial = {
+    dims: "—",
+    ij: "—",
+    dimensions: null,
+    valeurs: null,
+    sommet: null,
+    pos: "—",
+    matrix: null,
+    filled: null,
+    currentCell: null,
+    peakCell: null,
+    sourceIndex: -1,
+    fileOpen: false,
+    console: []
+  };
+
+  snapshots = [structuredClone(initial)];
+  const curr = structuredClone(initial);
+  for (const ev of events) {
+    if (ev.run) ev.run(curr);
+    snapshots.push(structuredClone(curr));
+  }
+}
+
+function stopAutoPlay() {
+  if (timer !== null) {
+    clearInterval(timer);
+    timer = null;
+    $("play").textContent = "⏵ Lecture auto";
+  }
+}
+
+function toggleAutoPlay() {
+  if (timer !== null) {
+    stopAutoPlay();
+    return;
+  }
+  if (step >= events.length) step = 0;
+  $("play").textContent = "⏸ Pause";
+  timer = setInterval(() => {
+    if (step < events.length) {
+      step++;
+      render();
+    } else {
+      stopAutoPlay();
+    }
+  }, 550);
+}
+
+function render() {
+  const totalSteps = events.length;
+  const finished = step >= totalSteps;
+  const activeLine = finished ? -1 : events[step].line;
+  const state = snapshots[step];
+  const prevState = step > 0 ? snapshots[step - 1] : null;
+
+  const codeEl = $("code");
+  codeEl.innerHTML = "";
+  codeLines.forEach((t, i) => {
+    const lineNum = i + 1;
+    const isComment = t.trim().startsWith("//");
+    const isActive = !isComment && lineNum === activeLine;
+    const isDone = !isComment && activeLine !== -1 && lineNum < activeLine;
+
+    const row = document.createElement("div");
+    row.className =
+      "line" +
+      (isComment ? " comment" : "") +
+      (isActive ? " active" : "") +
+      (isDone ? " done" : "");
+
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = lineNum;
+
+    const txt = document.createElement("span");
+    txt.textContent = t || " ";
+
+    row.append(n, txt);
+    codeEl.append(row);
+  });
+
+  $("v-dims").textContent = state.dims;
+  $("v-ij").textContent = state.ij;
+  $("v-dimarr").textContent = state.dimensions === null ? "—" : JSON.stringify(state.dimensions);
+  $("v-valarr").textContent = state.valeurs === null ? "—" : JSON.stringify(state.valeurs);
+  $("v-sommet").textContent = state.sommet === null ? "—" : `${state.sommet} m`;
+  $("v-pos").textContent = state.pos;
+
+  const varPairs = [
+    ["dims", "box-dims"], ["ij", "box-ij"], ["dimensions", "box-dimarr"],
+    ["valeurs", "box-valarr"], ["sommet", "box-sommet"], ["pos", "box-pos"]
+  ];
+  for (const [k, id] of varPairs) {
+    const ch = prevState && JSON.stringify(prevState[k]) !== JSON.stringify(state[k]);
+    $(id).classList.toggle("changed", Boolean(ch));
+  }
+
+  const matEl = $("matrix");
+  matEl.innerHTML = "";
+  if (!state.matrix) {
+    matEl.innerHTML = '<span class="empty">Tableau non initialisé</span>';
+    $("dim-badge").textContent = "Non créé";
+  } else {
+    $("dim-badge").textContent = `${currentCfg.rows} × ${currentCfg.cols}`;
+    const gridDiv = document.createElement("div");
+    gridDiv.className = "matrix-grid";
+    gridDiv.style.gridTemplateColumns = `repeat(${currentCfg.cols}, minmax(36px, 1fr))`;
+
+    for (let r = 0; r < currentCfg.rows; r++) {
+      for (let c = 0; c < currentCfg.cols; c++) {
+        const cell = document.createElement("div");
+        let cls = "cell";
+        if (state.filled && state.filled[r][c]) cls += " filled";
+        if (state.currentCell && state.currentCell[0] === r && state.currentCell[1] === c) cls += " current";
+        if (state.peakCell && state.peakCell[0] === r && state.peakCell[1] === c) cls += " peak";
+        cell.className = cls;
+        cell.textContent = state.matrix[r][c];
+        cell.title = `carte[${r}, ${c}]`;
+        gridDiv.append(cell);
+      }
+    }
+    matEl.append(gridDiv);
+  }
+
+  const fileBadge = $("file-status");
+  fileBadge.className = "badge" + (state.fileOpen ? " open" : "");
+  fileBadge.textContent = state.fileOpen ? "Ouvert en lecture" : "Fermé";
+
+  const srcEl = $("source");
+  srcEl.innerHTML = "";
+  const rawLines = [
+    `${currentCfg.rows},${currentCfg.cols}`,
+    ...currentCfg.grid.map(row => row.join(","))
+  ];
+  rawLines.forEach((txt, i) => {
+    const row = document.createElement("div");
+    let cls = "file-row";
+    if (i === state.sourceIndex && (state.dimensions !== null || state.valeurs !== null)) cls += " current-read";
+    else if (i <= state.sourceIndex) cls += " read";
+    row.className = cls;
+    row.textContent = txt;
+    srcEl.append(row);
+  });
+
+  const conEl = $("console");
+  if (state.console.length) {
+    conEl.textContent = state.console.join("\n");
+    conEl.classList.remove("empty");
+  } else {
+    conEl.innerHTML = '<span class="empty">En attente…</span>';
+  }
+
+  $("status").textContent = finished ? "Terminé" : `Étape ${step}/${totalSteps}`;
+  $("progress").style.width = `${(step / totalSteps) * 100}%`;
+  $("prev").disabled = step === 0;
+  $("next").disabled = finished;
+
+  if (finished) {
+    $("explanation-text").textContent =
+      "Simulation terminée : ChargerCarte a rempli et fermé le fichier, puis Main a affiché la carte et le sommet.";
+  } else if (step === 0) {
+    $("explanation-text").textContent =
+      `Prêt : la prochaine instruction (ligne ${activeLine}) vérifie l'existence de altitudes.csv.`;
+  } else {
+    $("explanation-text").textContent = events[step - 1].msg;
+  }
+}
+
+function reset() {
+  stopAutoPlay();
+  currentCfg = scenarios[Number($("scenario").value)];
+  computeSnapshots(currentCfg);
+  step = 0;
+  render();
+}
+
+$("next").addEventListener("click", () => {
+  if (step < events.length) { step++; render(); }
+});
+
+$("prev").addEventListener("click", () => {
+  stopAutoPlay();
+  if (step > 0) { step--; render(); }
+});
+
+$("play").addEventListener("click", toggleAutoPlay);
+$("reset").addEventListener("click", reset);
+$("scenario").addEventListener("change", reset);
+
+reset();
+</script>
+</body>
+</html>

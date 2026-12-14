@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation – Q1 Écriture d'un journal (entrainement.txt)</title>
+
+<style>
+:root {
+  --brand: #1e40af;
+  --brand-dark: #172554;
+  --brand-soft: #eff6ff;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --code-bg: #1e293b;
+  --code-ink: #f8fafc;
+  --active-bg: #15803d;
+  --active-border: #86efac;
+  --new-bg: #dcfce7;
+  --new-ink: #14532d;
+  --guide-bg: #fef9c3;
+  --guide-border: #eab308;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, Arial, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.32;
+}
+
+.app {
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 10px;
+}
+
+h1 {
+  font-size: 17.5px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+button, select {
+  border: 0;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: var(--brand-dark);
+  padding: 7px 13px;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+select option {
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.status-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.35);
+  padding: 6px 11px;
+  border-radius: 7px;
+}
+
+.progress-wrap {
+  margin-top: 6px;
+  background: #dbeafe;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--brand);
+  transition: width 0.2s ease;
+}
+
+.explain {
+  margin: 6px 0 8px;
+  padding: 7px 13px;
+  background: var(--guide-bg);
+  border: 1px solid #facc15;
+  border-left: 4px solid var(--guide-border);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.explain-tag {
+  background: #fde047;
+  color: #422006;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 5px;
+  flex: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(520px, 1.75fr) minmax(240px, 0.85fr) minmax(295px, 1.05fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel h2 {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--brand-dark);
+}
+
+.badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.badge.open {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge.saved {
+  background: var(--new-bg);
+  color: var(--new-ink);
+}
+
+.body { padding: 7px 8px; }
+
+.code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.line {
+  display: flex;
+  gap: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: pre;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.32;
+}
+
+.line .n {
+  width: 21px;
+  flex: none;
+  text-align: right;
+  color: #94a3b8;
+  user-select: none;
+}
+
+.line.comment {
+  color: #93c5fd;
+  font-style: italic;
+}
+
+.line.active {
+  background: var(--active-bg);
+  color: #ffffff;
+  outline: 1.5px solid var(--active-border);
+  font-weight: 700;
+}
+
+.line.active .n { color: #dcfce7; }
+.line.done { color: #cbd5e1; }
+
+.vars {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.var {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.var.changed {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+.var small {
+  display: block;
+  color: var(--muted);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.var strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rightcol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.file {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  min-height: 95px;
+  overflow-wrap: anywhere;
+}
+
+.file-row {
+  padding: 1px 7px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+}
+
+.file-row.new {
+  background: var(--new-bg);
+  color: var(--new-ink);
+  font-weight: 700;
+}
+
+.console {
+  background: var(--code-bg);
+  color: #bbf7d0;
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-height: 130px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.48;
+}
+
+.empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+@media (max-width: 1050px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .codepanel { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .codepanel { grid-column: auto; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <h1>Q1 – Écriture d'un journal (<code>entrainement.txt</code>)</h1>
+    <div class="controls">
+      <select id="scenario" aria-label="Choisir une saisie utilisateur">
+        <option value="0">Scénario 1 : 3 jours (5, 8, 4 km)</option>
+        <option value="1">Scénario 2 : 4 jours (10, 0, 6, 12 km)</option>
+        <option value="2">Scénario 3 : 0 jour</option>
+      </select>
+      <button id="prev" class="btn-secondary">◀ Précédent</button>
+      <button id="next" class="btn-primary">▶ Étape suivante</button>
+      <button id="play" class="btn-secondary">⏵ Lecture auto</button>
+      <button id="reset" class="btn-secondary">↺ Recommencer</button>
+      <div class="status-pill" id="status">Étape 0/0</div>
+    </div>
+  </header>
+
+  <div class="progress-wrap" aria-hidden="true">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="explain" id="explanation" role="status" aria-live="polite">
+    <span class="explain-tag">Explication</span>
+    <span id="explanation-text">Cliquez sur « Étape suivante » ou « Lecture auto » pour démarrer.</span>
+  </div>
+
+  <main class="grid">
+
+    <section class="panel codepanel">
+      <div class="panel-head">
+        <h2>1. Code C# (<code>Q1_ecriture</code>)</h2>
+        <span class="badge">Vert = prochaine ligne</span>
+      </div>
+      <div class="body">
+        <div class="code" id="code"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>2. Variables en mémoire</h2>
+        <span class="badge">Mémoire</span>
+      </div>
+      <div class="body vars">
+        <div class="var" id="box-nbjours"><small>nbJours</small><strong id="v-nbjours">—</strong></div>
+        <div class="var" id="box-jour"><small>jour</small><strong id="v-jour">—</strong></div>
+        <div class="var" id="box-km"><small>km</small><strong id="v-km">—</strong></div>
+        <div class="var" id="box-total"><small>total</small><strong id="v-total">—</strong></div>
+      </div>
+    </section>
+
+    <div class="rightcol">
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. Fichier entrainement.txt</h2>
+          <span class="badge" id="file-status">Fermé</span>
+        </div>
+        <div class="body">
+          <div class="file" id="destination"><span class="empty">Fichier non créé</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>4. Console</h2>
+          <span class="badge">Affichage & saisie</span>
+        </div>
+        <div class="body">
+          <div class="console" id="console"><span class="empty">En attente…</span></div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+const scenarios = [
+  [5, 8, 4],
+  [10, 0, 6, 12],
+  []
+];
+
+const codeLines = [
+  'const string CHEMIN = "../../../entrainement.txt";',
+  "",
+  'Console.Write("Nombre de jours : ");',
+  "int nbJours = int.Parse(Console.ReadLine());",
+  "",
+  "StreamWriter sw = new StreamWriter(CHEMIN);",
+  "int total = 0;",
+  "",
+  "for (int jour = 1; jour <= nbJours; jour++)",
+  "{",
+  '    Console.Write($"Kilomètres du jour {jour} : ");',
+  "    int km = int.Parse(Console.ReadLine());",
+  "",
+  '    sw.WriteLine($"Jour {jour} : {km} km");',
+  "    total = total + km;",
+  "}",
+  "",
+  'sw.WriteLine($"Total : {total} km");',
+  "sw.Close();",
+  "",
+  'Console.WriteLine("Le journal a été enregistré.");'
+];
+
+const $ = id => document.getElementById(id);
+
+let currentKmList = scenarios[0];
+let events = [];
+let snapshots = [];
+let step = 0;
+let timer = null;
+
+function buildEvents(kmList) {
+  const ev = [];
+  const add = (line, msg, run = null) => ev.push({ line, msg, run });
+  const nbJours = kmList.length;
+
+  add(3, 'Affiche « Nombre de jours :  » dans la console.', s => {
+    s.console.push("Nombre de jours : ");
+  });
+  add(4, `Lit « ${nbJours} » au clavier et convertit en entier : nbJours = ${nbJours}.`, s => {
+    s.nbJours = nbJours;
+    s.console[s.console.length - 1] += String(nbJours);
+  });
+  add(6, "Ouvre ou crée entrainement.txt en écriture avec StreamWriter sw.", s => {
+    s.fileOpen = true;
+    s.fileCreated = true;
+  });
+  add(7, "Initialise total = 0.", s => {
+    s.total = 0;
+  });
+
+  let runningTotal = 0;
+
+  for (let idx = 0; idx < nbJours; idx++) {
+    const jour = idx + 1;
+    const km = kmList[idx];
+    const prevTotal = runningTotal;
+    runningTotal += km;
+
+    add(9, `Vérifie la condition de la boucle for : jour = ${jour} (<= ${nbJours} est vrai).`, s => {
+      s.jour = jour;
+      s.output.forEach(o => o.isNew = false);
+    });
+    add(11, `Affiche « Kilomètres du jour ${jour} :  » dans la console.`, s => {
+      s.console.push(`Kilomètres du jour ${jour} : `);
+    });
+    add(12, `Lit « ${km} » au clavier et convertit en entier : km = ${km}.`, s => {
+      s.km = km;
+      s.console[s.console.length - 1] += String(km);
+    });
+    add(14, `Écrit « Jour ${jour} : ${km} km » dans entrainement.txt avec sw.WriteLine.`, s => {
+      s.output.push({ text: `Jour ${jour} : ${km} km`, isNew: true });
+    });
+    add(15, `Met à jour total = total + km : ${prevTotal} + ${km} → ${runningTotal}.`, s => {
+      s.total = runningTotal;
+    });
+  }
+
+  const nextJour = nbJours + 1;
+  add(9, `Vérifie la condition de la boucle for : jour = ${nextJour} (<= ${nbJours} est faux) : fin de boucle.`, s => {
+    s.jour = nextJour;
+    s.km = null;
+    s.output.forEach(o => o.isNew = false);
+  });
+  add(18, `Écrit la ligne récapitulative « Total : ${runningTotal} km » dans entrainement.txt.`, s => {
+    s.output.push({ text: `Total : ${runningTotal} km`, isNew: true });
+  });
+  add(19, "Ferme le flux d'écriture avec sw.Close() et enregistre le fichier.", s => {
+    s.fileOpen = false;
+    s.fileSaved = true;
+    s.output.forEach(o => o.isNew = false);
+  });
+  add(21, 'Affiche « Le journal a été enregistré. » dans la console.', s => {
+    s.console.push("Le journal a été enregistré.");
+  });
+
+  return ev;
+}
+
+function computeSnapshots(kmList) {
+  events = buildEvents(kmList);
+  const initial = {
+    nbJours: null,
+    jour: null,
+    km: null,
+    total: null,
+    fileOpen: false,
+    fileCreated: false,
+    fileSaved: false,
+    output: [],
+    console: []
+  };
+
+  snapshots = [structuredClone(initial)];
+  const curr = structuredClone(initial);
+  for (const ev of events) {
+    if (ev.run) ev.run(curr);
+    snapshots.push(structuredClone(curr));
+  }
+}
+
+function stopAutoPlay() {
+  if (timer !== null) {
+    clearInterval(timer);
+    timer = null;
+    $("play").textContent = "⏵ Lecture auto";
+  }
+}
+
+function toggleAutoPlay() {
+  if (timer !== null) {
+    stopAutoPlay();
+    return;
+  }
+  if (step >= events.length) step = 0;
+  $("play").textContent = "⏸ Pause";
+  timer = setInterval(() => {
+    if (step < events.length) {
+      step++;
+      render();
+    } else {
+      stopAutoPlay();
+    }
+  }, 850);
+}
+
+function render() {
+  const totalSteps = events.length;
+  const finished = step >= totalSteps;
+  const activeLine = finished ? -1 : events[step].line;
+  const state = snapshots[step];
+  const prevState = step > 0 ? snapshots[step - 1] : null;
+
+  const codeEl = $("code");
+  codeEl.innerHTML = "";
+  codeLines.forEach((t, i) => {
+    const lineNum = i + 1;
+    const isComment = t.trim().startsWith("//");
+    const isActive = !isComment && lineNum === activeLine;
+    const isDone = !isComment && activeLine !== -1 && lineNum < activeLine;
+
+    const row = document.createElement("div");
+    row.className =
+      "line" +
+      (isComment ? " comment" : "") +
+      (isActive ? " active" : "") +
+      (isDone ? " done" : "");
+
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = lineNum;
+
+    const txt = document.createElement("span");
+    txt.textContent = t || " ";
+
+    row.append(n, txt);
+    codeEl.append(row);
+  });
+
+  $("v-nbjours").textContent = state.nbJours === null ? "—" : state.nbJours;
+  $("v-jour").textContent = state.jour === null ? "—" : state.jour;
+  $("v-km").textContent = state.km === null ? "—" : `${state.km} km`;
+  $("v-total").textContent = state.total === null ? "—" : `${state.total} km`;
+
+  const varPairs = [
+    ["nbJours", "box-nbjours"],
+    ["jour", "box-jour"],
+    ["km", "box-km"],
+    ["total", "box-total"]
+  ];
+  for (const [k, id] of varPairs) {
+    const ch = prevState && prevState[k] !== state[k];
+    $(id).classList.toggle("changed", Boolean(ch));
+  }
+
+  const fileBadge = $("file-status");
+  fileBadge.className = "badge";
+  if (state.fileOpen) {
+    fileBadge.textContent = "Ouvert en écriture";
+    fileBadge.classList.add("open");
+  } else if (state.fileSaved) {
+    fileBadge.textContent = "Fermé et enregistré";
+    fileBadge.classList.add("saved");
+  } else {
+    fileBadge.textContent = "Fermé";
+  }
+
+  const destEl = $("destination");
+  destEl.innerHTML = "";
+  if (!state.fileCreated) {
+    destEl.innerHTML = '<span class="empty">Fichier non créé</span>';
+  } else if (state.output.length === 0) {
+    destEl.innerHTML = '<span class="empty">Fichier vide (0 ligne écrite)</span>';
+  } else {
+    state.output.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "file-row" + (item.isNew ? " new" : "");
+      row.textContent = item.text;
+      destEl.append(row);
+    });
+  }
+
+  const conEl = $("console");
+  if (state.console.length) {
+    conEl.textContent = state.console.join("\n");
+    conEl.classList.remove("empty");
+  } else {
+    conEl.innerHTML = '<span class="empty">En attente…</span>';
+  }
+
+  $("status").textContent = finished ? "Terminé" : `Étape ${step}/${totalSteps}`;
+  $("progress").style.width = `${(step / totalSteps) * 100}%`;
+  $("prev").disabled = step === 0;
+  $("next").disabled = finished;
+
+  if (finished) {
+    $("explanation-text").textContent =
+      "Simulation terminée : le journal et le total ont été écrits dans entrainement.txt puis sw a été fermé.";
+  } else if (step === 0) {
+    $("explanation-text").textContent =
+      `Prêt : la prochaine instruction (ligne ${activeLine}) demande le nombre de jours.`;
+  } else {
+    $("explanation-text").textContent = events[step - 1].msg;
+  }
+}
+
+function reset() {
+  stopAutoPlay();
+  currentKmList = scenarios[Number($("scenario").value)];
+  computeSnapshots(currentKmList);
+  step = 0;
+  render();
+}
+
+$("next").addEventListener("click", () => {
+  if (step < events.length) { step++; render(); }
+});
+
+$("prev").addEventListener("click", () => {
+  stopAutoPlay();
+  if (step > 0) { step--; render(); }
+});
+
+$("play").addEventListener("click", toggleAutoPlay);
+$("reset").addEventListener("click", reset);
+$("scenario").addEventListener("change", reset);
+
+reset();
+</script>
+</body>
+</html>
